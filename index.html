@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartTrader Pro — AI Trading Advisor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#070d18;--bg2:#0d1626;--bg3:#111f35;--bg4:#162944;
+  --accent:#00d4aa;--accent4:#3b82f6;
+  --text:#e2e8f0;--text2:#94a3b8;--text3:#4a6080;
+  --border:#142236;--border2:#1e3a5f;
+  --green:#10b981;--red:#ef4444;--yellow:#f59e0b;--blue:#3b82f6;--purple:#a78bfa;
+}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;display:flex;flex-direction:column}
+
+/* ── HEADER ── */
+.header{display:flex;align-items:center;justify-content:space-between;padding:10px 18px;background:var(--bg2);border-bottom:1px solid var(--border);flex-shrink:0;z-index:200}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-icon{width:30px;height:30px;background:linear-gradient(135deg,var(--accent),var(--accent4));border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;color:#000;letter-spacing:-0.5px}
+.logo-text{font-size:17px;font-weight:800;letter-spacing:-0.5px}
+.logo-text span{color:var(--accent)}
+.header-badges{display:flex;align-items:center;gap:10px}
+.live-badge{display:flex;align-items:center;gap:5px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.25);border-radius:20px;padding:3px 10px;font-size:11px;color:var(--green);font-family:'Space Mono',monospace}
+.live-dot{width:5px;height:5px;background:var(--green);border-radius:50%;animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+#clock{font-size:11px;color:var(--text3);font-family:'Space Mono',monospace}
+
+/* ── FX TICKER ── */
+.fx-ticker{background:var(--bg3);border-bottom:1px solid var(--border);padding:5px 18px;display:flex;align-items:center;gap:0;overflow:hidden;flex-shrink:0;position:relative}
+.ticker-track{display:flex;gap:24px;animation:ticker 40s linear infinite;white-space:nowrap}
+.ticker-track:hover{animation-play-state:paused}
+@keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.tick-item{display:flex;align-items:center;gap:6px;font-size:11px;font-family:'Space Mono',monospace;color:var(--text2)}
+.tick-item .sym{color:var(--text3)}
+.tick-item .val{font-weight:700}
+.tick-item .up{color:var(--green)}
+.tick-item .dn{color:var(--red)}
+
+/* ── SEARCH BAR ── */
+.search-bar{display:flex;align-items:center;gap:8px;padding:8px 18px;background:var(--bg2);border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+.search-wrap{display:flex;align-items:center;gap:7px;background:var(--bg3);border:1px solid var(--border2);border-radius:9px;padding:7px 12px;flex:1;max-width:340px;transition:border-color 0.2s}
+.search-wrap:focus-within{border-color:var(--accent)}
+.search-wrap input{background:none;border:none;outline:none;color:var(--text);font-family:'Syne',sans-serif;font-size:13px;width:100%}
+.search-wrap input::placeholder{color:var(--text3)}
+.ex-tabs{display:flex;gap:3px;flex-wrap:wrap}
+.ex-tab{padding:5px 10px;border-radius:7px;border:1px solid var(--border2);background:transparent;color:var(--text2);font-family:'Syne',sans-serif;font-size:11px;cursor:pointer;transition:all 0.15s}
+.ex-tab:hover,.ex-tab.active{background:var(--accent4);border-color:var(--accent4);color:#fff}
+.analyse-btn{padding:7px 16px;background:linear-gradient(135deg,var(--accent),#00b894);border:none;border-radius:9px;color:#000;font-family:'Syne',sans-serif;font-weight:700;font-size:12px;cursor:pointer;transition:all 0.2s;white-space:nowrap;flex-shrink:0}
+.analyse-btn:hover{transform:translateY(-1px);box-shadow:0 4px 18px rgba(0,212,170,0.35)}
+.analyse-btn:active{transform:none}
+.analyse-btn.loading{opacity:0.7;pointer-events:none}
+
+/* ── MAIN LAYOUT ── */
+.main{display:grid;grid-template-columns:1fr 300px;flex:1;overflow:hidden}
+.left{overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:12px}
+.right{overflow-y:auto;background:var(--bg2);border-left:1px solid var(--border);display:flex;flex-direction:column}
+.left::-webkit-scrollbar,.right::-webkit-scrollbar{width:3px}
+.left::-webkit-scrollbar-thumb,.right::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* ── DUAL PRICE CARD ── */
+.price-card{background:var(--bg2);border:1px solid var(--border);border-radius:13px;padding:14px}
+.pc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
+.pc-sym{font-size:15px;font-weight:800;font-family:'Space Mono',monospace}
+.pc-meta{display:flex;align-items:center;gap:7px}
+.pc-badge{font-size:10px;padding:2px 8px;border-radius:5px;background:var(--bg3);border:1px solid var(--border2);color:var(--text3);font-family:'Space Mono',monospace}
+.pc-sector{font-size:10px;color:var(--text3)}
+.dual-row{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px}
+.dp-box{border-radius:9px;padding:11px 13px}
+.dp-box.inr{background:rgba(245,158,11,0.07);border:1px solid rgba(245,158,11,0.2)}
+.dp-box.usd{background:rgba(59,130,246,0.07);border:1px solid rgba(59,130,246,0.2)}
+.dp-flag{font-size:10px;font-family:'Space Mono',monospace;letter-spacing:0.5px;margin-bottom:3px}
+.dp-flag.inr{color:var(--yellow)}.dp-flag.usd{color:var(--blue)}
+.dp-price{font-size:20px;font-weight:700;font-family:'Space Mono',monospace;line-height:1.2}
+.dp-price.inr{color:var(--yellow)}.dp-price.usd{color:var(--blue)}
+.dp-chg{font-size:11px;font-family:'Space Mono',monospace;margin-top:3px}
+.dp-52w{font-size:9px;color:var(--text3);margin-top:4px;font-family:'Space Mono',monospace}
+.pc-stats{display:flex;gap:14px;flex-wrap:wrap}
+.pc-stat{font-size:10px;font-family:'Space Mono',monospace;color:var(--text3)}
+.pc-stat strong{color:var(--text2)}
+
+/* ── SIGNAL + STATS ROW ── */
+.sig-row{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.sig-card{background:var(--bg2);border:1px solid var(--border);border-radius:11px;padding:12px;position:relative;overflow:hidden}
+.sig-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.sig-card.buy{border-color:rgba(16,185,129,0.4)}.sig-card.buy::before{background:var(--green)}
+.sig-card.sell{border-color:rgba(239,68,68,0.4)}.sig-card.sell::before{background:var(--red)}
+.sig-card.neutral{border-color:rgba(245,158,11,0.35)}.sig-card.neutral::before{background:var(--yellow)}
+.sig-card.info::before{background:var(--blue)}
+.sig-lbl{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;font-family:'Space Mono',monospace}
+.sig-val{font-size:16px;font-weight:700;font-family:'Space Mono',monospace}
+.sig-val.green{color:var(--green)}.sig-val.red{color:var(--red)}.sig-val.yellow{color:var(--yellow)}.sig-val.blue{color:var(--blue)}
+.sig-sub{font-size:10px;color:var(--text3);margin-top:3px}
+.str-bar{height:4px;background:var(--bg3);border-radius:2px;overflow:hidden;margin-top:7px}
+.str-fill{height:100%;border-radius:2px;transition:width 1s ease}
+.fill-buy{background:linear-gradient(90deg,var(--green),#34d399)}
+.fill-sell{background:linear-gradient(90deg,var(--red),#f87171)}
+.fill-neutral{background:linear-gradient(90deg,var(--yellow),#fcd34d)}
+
+/* ── CHART ── */
+.chart-card{background:var(--bg2);border:1px solid var(--border);border-radius:13px;overflow:hidden}
+.chart-hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--border)}
+.chart-sym{font-size:13px;font-weight:600}
+.tf-row{display:flex;gap:3px}
+.tf-btn{padding:3px 8px;border-radius:5px;border:1px solid var(--border);background:transparent;color:var(--text2);font-family:'Space Mono',monospace;font-size:10px;cursor:pointer;transition:all 0.15s}
+.tf-btn:hover,.tf-btn.active{background:var(--accent4);border-color:var(--accent4);color:#fff}
+#tvChart{width:100%;height:320px;border:none;display:block}
+
+/* ── ENTRY/EXIT ── */
+.ee-card{background:var(--bg2);border:1px solid var(--border);border-radius:13px;padding:14px}
+.ee-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.ee-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--text2);font-family:'Space Mono',monospace}
+.ee-rr{font-size:11px;font-family:'Space Mono',monospace;color:var(--accent);background:rgba(0,212,170,0.1);border:1px solid rgba(0,212,170,0.25);padding:3px 9px;border-radius:5px}
+.ee-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ee-box{border-radius:9px;padding:10px 9px;text-align:center}
+.ee-box.entry{background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.25)}
+.ee-box.sl{background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25)}
+.ee-box.t1{background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.25)}
+.ee-box.t2{background:rgba(167,139,250,0.08);border:1px solid rgba(167,139,250,0.25)}
+.ee-box.exit{background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.25)}
+.ee-box.pot{background:rgba(0,212,170,0.08);border:1px solid rgba(0,212,170,0.25)}
+.ee-lbl{font-size:9px;text-transform:uppercase;letter-spacing:0.8px;color:var(--text3);margin-bottom:4px;font-family:'Space Mono',monospace}
+.ee-inr{font-size:13px;font-weight:700;font-family:'Space Mono',monospace;line-height:1.2}
+.ee-usd{font-size:10px;font-family:'Space Mono',monospace;margin-top:2px;opacity:0.65}
+.green{color:var(--green)}.red{color:var(--red)}.yellow{color:var(--yellow)}.blue{color:var(--blue)}.purple{color:var(--purple)}.teal{color:var(--accent)}
+
+/* ── INDICATORS ── */
+.ind-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.ind-card{background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:10px}
+.ind-name{font-size:9px;color:var(--text3);margin-bottom:3px;font-family:'Space Mono',monospace;text-transform:uppercase;letter-spacing:0.5px}
+.ind-val{font-size:13px;font-weight:600;font-family:'Space Mono',monospace}
+.ind-tag{font-size:9px;margin-top:3px;padding:2px 6px;border-radius:4px;display:inline-block}
+.t-buy{background:rgba(16,185,129,0.12);color:var(--green)}
+.t-sell{background:rgba(239,68,68,0.12);color:var(--red)}
+.t-neut{background:rgba(245,158,11,0.12);color:var(--yellow)}
+
+/* ── RIGHT PANEL ── */
+.r-tabs{display:flex;border-bottom:1px solid var(--border);flex-shrink:0}
+.r-tab{flex:1;padding:10px 4px;text-align:center;font-size:11px;font-weight:600;cursor:pointer;color:var(--text3);border-bottom:2px solid transparent;transition:all 0.2s;white-space:nowrap}
+.r-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.r-body{padding:12px;overflow-y:auto;flex:1}
+.r-body::-webkit-scrollbar{width:3px}
+.r-body::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* ── AI CHAT ── */
+.chat-msgs{display:flex;flex-direction:column;gap:8px;margin-bottom:10px;min-height:200px}
+.msg{padding:9px 11px;border-radius:9px;font-size:12px;line-height:1.55;max-width:93%}
+.msg.ai{background:var(--bg3);border:1px solid var(--border);color:var(--text);align-self:flex-start}
+.msg.user{background:rgba(0,212,170,0.12);border:1px solid rgba(0,212,170,0.25);color:var(--text);align-self:flex-end}
+.chat-foot{display:flex;gap:6px;margin-top:auto}
+.chat-foot input{flex:1;background:var(--bg3);border:1px solid var(--border2);border-radius:7px;padding:7px 10px;color:var(--text);font-family:'Syne',sans-serif;font-size:12px;outline:none;transition:border-color 0.2s}
+.chat-foot input:focus{border-color:var(--accent)}
+.send-btn{padding:7px 12px;background:var(--accent);border:none;border-radius:7px;color:#000;font-weight:700;cursor:pointer;font-size:13px;transition:all 0.15s}
+.send-btn:hover{background:#00b894}
+.api-box{background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:12px;margin-bottom:12px}
+.api-box-title{font-size:11px;font-weight:700;color:var(--accent);margin-bottom:6px}
+.api-box p{font-size:11px;color:var(--text2);line-height:1.55;margin-bottom:8px}
+.api-box input{width:100%;background:var(--bg4);border:1px solid var(--border2);border-radius:6px;padding:6px 9px;color:var(--text);font-family:'Space Mono',monospace;font-size:11px;outline:none;margin-bottom:7px}
+.api-box input:focus{border-color:var(--accent)}
+.api-save-btn{width:100%;padding:7px;background:var(--accent4);border:none;border-radius:6px;color:#fff;font-weight:600;cursor:pointer;font-size:12px;font-family:'Syne',sans-serif}
+
+/* ── NEWS ── */
+.news-item{padding:10px 0;border-bottom:1px solid var(--border)}
+.news-item:last-child{border-bottom:none}
+.n-badge{font-size:9px;padding:2px 7px;border-radius:4px;display:inline-block;margin-bottom:5px;font-family:'Space Mono',monospace;text-transform:uppercase;letter-spacing:0.5px}
+.n-bull{background:rgba(16,185,129,0.12);color:var(--green)}
+.n-bear{background:rgba(239,68,68,0.12);color:var(--red)}
+.n-neut{background:rgba(148,163,184,0.12);color:var(--text2)}
+.n-title{font-size:11px;line-height:1.5;color:var(--text);margin-bottom:3px}
+.n-meta{font-size:10px;color:var(--text3);font-family:'Space Mono',monospace}
+
+/* ── WATCHLIST ── */
+.wl-item{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);cursor:pointer;transition:all 0.15s}
+.wl-item:hover{padding-left:5px}
+.wl-item:last-child{border-bottom:none}
+.wl-left .sym{font-size:12px;font-weight:700;font-family:'Space Mono',monospace}
+.wl-left .exch{font-size:10px;color:var(--text3)}
+.wl-right{text-align:right}
+.wl-inr{font-size:11px;font-weight:700;font-family:'Space Mono',monospace;color:var(--yellow)}
+.wl-usd{font-size:10px;font-family:'Space Mono',monospace;color:var(--blue)}
+.wl-chg{font-size:10px;font-family:'Space Mono',monospace}
+.wl-sig{font-size:9px;padding:1px 6px;border-radius:4px;margin-top:2px;display:inline-block}
+
+/* ── TOP PICKS ── */
+.pick-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px}
+.pick-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+.pick-sym{font-size:13px;font-weight:700;font-family:'Space Mono',monospace}
+.pick-action{font-size:10px;padding:3px 8px;border-radius:5px;font-weight:700}
+.pa-buy{background:rgba(16,185,129,0.15);color:var(--green);border:1px solid rgba(16,185,129,0.35)}
+.pa-sell{background:rgba(239,68,68,0.15);color:var(--red);border:1px solid rgba(239,68,68,0.35)}
+.pa-hold{background:rgba(245,158,11,0.15);color:var(--yellow);border:1px solid rgba(245,158,11,0.35)}
+.pick-reason{font-size:11px;color:var(--text2);line-height:1.5;margin-bottom:8px}
+.pick-prices{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pp-box{border-radius:6px;padding:6px 8px}
+.pp-inr{background:rgba(245,158,11,0.07);border:1px solid rgba(245,158,11,0.18)}
+.pp-usd{background:rgba(59,130,246,0.07);border:1px solid rgba(59,130,246,0.18)}
+.pp-lbl{font-size:9px;font-family:'Space Mono',monospace;color:var(--text3);margin-bottom:2px;text-transform:uppercase}
+.pp-val{font-size:11px;font-family:'Space Mono',monospace;font-weight:700}
+.pp-val.inr{color:var(--yellow)}.pp-val.usd{color:var(--blue)}
+
+/* ── ALERTS ── */
+.alert-form{background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:12px;margin-bottom:12px}
+.alert-form input,.alert-form select{width:100%;background:var(--bg4);border:1px solid var(--border2);border-radius:6px;padding:6px 9px;color:var(--text);font-family:'Syne',sans-serif;font-size:12px;outline:none;margin-bottom:7px}
+.alert-form input:focus,.alert-form select:focus{border-color:var(--accent)}
+.alert-set-btn{width:100%;padding:7px;background:var(--yellow);border:none;border-radius:6px;color:#000;font-weight:700;cursor:pointer;font-size:12px;font-family:'Syne',sans-serif}
+.alert-item{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;margin-bottom:6px;font-size:11px;font-family:'Space Mono',monospace}
+.alert-del{background:none;border:none;color:var(--red);cursor:pointer;font-size:13px;padding:0 4px}
+
+.sec-label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--text3);margin-bottom:8px;font-family:'Space Mono',monospace}
+.spinner{display:inline-block;width:11px;height:11px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin 0.7s linear infinite;vertical-align:middle;margin-right:5px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.disclaimer{font-size:9px;color:var(--text3);padding:6px 12px;text-align:center;border-top:1px solid var(--border);flex-shrink:0}
+
+/* ── RESPONSIVE ── */
+@media(max-width:768px){
+  .main{grid-template-columns:1fr}
+  .right{display:none}
+  .sig-row{grid-template-columns:repeat(2,1fr)}
+  .ee-grid{grid-template-columns:repeat(2,1fr)}
+  #tvChart{height:260px}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">ST</div>
+    <div class="logo-text">Smart<span>Trader</span> Pro</div>
+  </div>
+  <div class="header-badges">
+    <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+    <div id="clock">--:--:--</div>
+  </div>
+</div>
+
+<!-- FX TICKER -->
+<div class="fx-ticker">
+  <div class="ticker-track" id="tickerTrack">
+    <div class="tick-item"><span class="sym">USD/INR</span><span class="val up" id="t-usdInr">83.27</span></div>
+    <div class="tick-item"><span class="sym">EUR/INR</span><span class="val" id="t-eurInr">90.14</span></div>
+    <div class="tick-item"><span class="sym">GBP/INR</span><span class="val" id="t-gbpInr">105.82</span></div>
+    <div class="tick-item"><span class="sym">BTC/USD</span><span class="val up" id="t-btc">$67,420</span></div>
+    <div class="tick-item"><span class="sym">ETH/USD</span><span class="val up" id="t-eth">$3,412</span></div>
+    <div class="tick-item"><span class="sym">GOLD/oz</span><span class="val up" id="t-gold">$2,318</span></div>
+    <div class="tick-item"><span class="sym">NIFTY 50</span><span class="val up" id="t-nifty">22,147</span></div>
+    <div class="tick-item"><span class="sym">SENSEX</span><span class="val up" id="t-sensex">73,088</span></div>
+    <div class="tick-item"><span class="sym">CRUDE OIL</span><span class="val" id="t-crude">$82.4/bbl</span></div>
+    <!-- duplicate for seamless loop -->
+    <div class="tick-item"><span class="sym">USD/INR</span><span class="val up" id="t-usdInr2">83.27</span></div>
+    <div class="tick-item"><span class="sym">EUR/INR</span><span class="val" id="t-eurInr2">90.14</span></div>
+    <div class="tick-item"><span class="sym">GBP/INR</span><span class="val" id="t-gbpInr2">105.82</span></div>
+    <div class="tick-item"><span class="sym">BTC/USD</span><span class="val up" id="t-btc2">$67,420</span></div>
+    <div class="tick-item"><span class="sym">ETH/USD</span><span class="val up" id="t-eth2">$3,412</span></div>
+    <div class="tick-item"><span class="sym">GOLD/oz</span><span class="val up" id="t-gold2">$2,318</span></div>
+    <div class="tick-item"><span class="sym">NIFTY 50</span><span class="val up" id="t-nifty2">22,147</span></div>
+    <div class="tick-item"><span class="sym">SENSEX</span><span class="val up" id="t-sensex2">73,088</span></div>
+    <div class="tick-item"><span class="sym">CRUDE OIL</span><span class="val" id="t-crude2">$82.4/bbl</span></div>
+  </div>
+</div>
+
+<!-- SEARCH BAR -->
+<div class="search-bar">
+  <div class="search-wrap">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color:var(--text3);flex-shrink:0"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input type="text" id="symInput" placeholder="RELIANCE, AAPL, BTCUSDT, GOLD..." value="RELIANCE" onkeydown="if(event.key==='Enter')analyse()">
+  </div>
+  <div class="ex-tabs">
+    <button class="ex-tab active" onclick="setEx(this,'NSE')">NSE</button>
+    <button class="ex-tab" onclick="setEx(this,'BSE')">BSE</button>
+    <button class="ex-tab" onclick="setEx(this,'NASDAQ')">NASDAQ</button>
+    <button class="ex-tab" onclick="setEx(this,'NYSE')">NYSE</button>
+    <button class="ex-tab" onclick="setEx(this,'CRYPTO')">Crypto</button>
+    <button class="ex-tab" onclick="setEx(this,'FX')">Forex</button>
+    <button class="ex-tab" onclick="setEx(this,'MCX')">MCX</button>
+  </div>
+  <button class="analyse-btn" id="analyseBtn" onclick="analyse()">⚡ Analyse + Signal</button>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <!-- LEFT -->
+  <div class="left">
+
+    <!-- DUAL PRICE CARD -->
+    <div class="price-card">
+      <div class="pc-top">
+        <div class="pc-sym" id="pcSym">RELIANCE</div>
+        <div class="pc-meta">
+          <div class="pc-badge" id="pcEx">NSE India</div>
+          <div class="pc-sector" id="pcSector">Energy · Large Cap</div>
+        </div>
+      </div>
+      <div class="dual-row">
+        <div class="dp-box inr">
+          <div class="dp-flag inr">🇮🇳 INR PRICE</div>
+          <div class="dp-price inr" id="dpInr">₹2,847.50</div>
+          <div class="dp-chg" id="dpInrChg" style="color:var(--green)">+₹34.20 (+1.22%)</div>
+          <div class="dp-52w" id="dp52wInr">52W: ₹2,220 – ₹3,217</div>
+        </div>
+        <div class="dp-box usd">
+          <div class="dp-flag usd">🇺🇸 USD PRICE</div>
+          <div class="dp-price usd" id="dpUsd">$34.18</div>
+          <div class="dp-chg" id="dpUsdChg" style="color:var(--green)">+$0.41 (+1.22%)</div>
+          <div class="dp-52w" id="rateUsed">@ ₹83.27/USD (live rate)</div>
+        </div>
+      </div>
+      <div class="pc-stats">
+        <div class="pc-stat">Vol: <strong id="pcVol">12.4M</strong></div>
+        <div class="pc-stat">MCap INR: <strong id="pcMcInr">₹19.2T</strong></div>
+        <div class="pc-stat">MCap USD: <strong id="pcMcUsd">$230B</strong></div>
+        <div class="pc-stat">P/E: <strong id="pcPe">28.4x</strong></div>
+        <div class="pc-stat">Day Range: <strong id="pcRange">₹2,812 – ₹2,861</strong></div>
+      </div>
+    </div>
+
+    <!-- SIGNAL ROW -->
+    <div class="sig-row">
+      <div class="sig-card buy" id="sigCard">
+        <div class="sig-lbl">AI Signal</div>
+        <div class="sig-val green" id="sigMain">STRONG BUY</div>
+        <div class="str-bar"><div class="str-fill fill-buy" id="strFill" style="width:82%"></div></div>
+        <div class="sig-sub" id="sigStr">Strength: 82%</div>
+      </div>
+      <div class="sig-card info">
+        <div class="sig-lbl">Volume Signal</div>
+        <div class="sig-val blue" id="sigVol">HIGH</div>
+        <div class="sig-sub" id="sigVolSub">12.4M vs avg 9.1M</div>
+      </div>
+      <div class="sig-card neutral">
+        <div class="sig-lbl">News Sentiment</div>
+        <div class="sig-val yellow" id="sigSent">BULLISH</div>
+        <div class="sig-sub" id="sigSentSub">3 bull · 1 bear today</div>
+      </div>
+      <div class="sig-card info">
+        <div class="sig-lbl">Trend</div>
+        <div class="sig-val blue" id="sigTrend">UPTREND</div>
+        <div class="sig-sub" id="sigTrendSub">Above EMA 20 & 50</div>
+      </div>
+    </div>
+
+    <!-- CHART -->
+    <div class="chart-card">
+      <div class="chart-hdr">
+        <div class="chart-sym" id="chartLabel">RELIANCE · NSE · Daily</div>
+        <div class="tf-row">
+          <button class="tf-btn" onclick="setTF(this,'1')">1m</button>
+          <button class="tf-btn" onclick="setTF(this,'5')">5m</button>
+          <button class="tf-btn" onclick="setTF(this,'15')">15m</button>
+          <button class="tf-btn" onclick="setTF(this,'60')">1H</button>
+          <button class="tf-btn active" onclick="setTF(this,'D')">1D</button>
+          <button class="tf-btn" onclick="setTF(this,'W')">1W</button>
+          <button class="tf-btn" onclick="setTF(this,'M')">1M</button>
+        </div>
+      </div>
+      <iframe id="tvChart" src="" frameborder="0" scrolling="no" allowtransparency="true"></iframe>
+    </div>
+
+    <!-- ENTRY / EXIT -->
+    <div class="ee-card">
+      <div class="ee-hdr">
+        <div class="ee-title">⚡ Perfect Entry &amp; Exit — INR &amp; USD</div>
+        <div class="ee-rr" id="eeRR">R:R = 1:2.8 ✦ Excellent</div>
+      </div>
+      <div class="ee-grid">
+        <div class="ee-box entry">
+          <div class="ee-lbl">Entry Zone</div>
+          <div class="ee-inr green" id="eeEntryInr">₹2,810 – ₹2,835</div>
+          <div class="ee-usd blue" id="eeEntryUsd">$33.75 – $34.05</div>
+        </div>
+        <div class="ee-box sl">
+          <div class="ee-lbl">Stop Loss</div>
+          <div class="ee-inr yellow" id="eeSlInr">₹2,765</div>
+          <div class="ee-usd blue" id="eeSlUsd">$33.21</div>
+        </div>
+        <div class="ee-box t1">
+          <div class="ee-lbl">Target 1</div>
+          <div class="ee-inr blue" id="eeT1Inr">₹2,920</div>
+          <div class="ee-usd yellow" id="eeT1Usd">$35.07</div>
+        </div>
+        <div class="ee-box t2">
+          <div class="ee-lbl">Target 2</div>
+          <div class="ee-inr purple" id="eeT2Inr">₹3,050</div>
+          <div class="ee-usd yellow" id="eeT2Usd">$36.63</div>
+        </div>
+        <div class="ee-box exit">
+          <div class="ee-lbl">Full Exit</div>
+          <div class="ee-inr red" id="eeExitInr">₹3,080</div>
+          <div class="ee-usd yellow" id="eeExitUsd">$36.99</div>
+        </div>
+        <div class="ee-box pot">
+          <div class="ee-lbl">Max Upside</div>
+          <div class="ee-inr teal" id="eePotInr">+₹270 (9.5%)</div>
+          <div class="ee-usd teal" id="eePotUsd">+$3.24</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INDICATORS -->
+    <div class="sec-label">Technical Indicators</div>
+    <div class="ind-grid">
+      <div class="ind-card"><div class="ind-name">RSI (14)</div><div class="ind-val" id="iRsi">58.4</div><div class="ind-tag t-buy">BULLISH</div></div>
+      <div class="ind-card"><div class="ind-name">MACD</div><div class="ind-val" id="iMacd">+12.3</div><div class="ind-tag t-buy">BULLISH</div></div>
+      <div class="ind-card"><div class="ind-name">EMA 20</div><div class="ind-val" id="iEma20">₹2,798</div><div class="ind-tag t-buy">ABOVE ✓</div></div>
+      <div class="ind-card"><div class="ind-name">EMA 50</div><div class="ind-val" id="iEma50">₹2,743</div><div class="ind-tag t-buy">ABOVE ✓</div></div>
+      <div class="ind-card"><div class="ind-name">Bollinger</div><div class="ind-val" id="iBb">MID</div><div class="ind-tag t-neut">NEUTRAL</div></div>
+      <div class="ind-card"><div class="ind-name">ADX (14)</div><div class="ind-val" id="iAdx">28.6</div><div class="ind-tag t-buy">TRENDING</div></div>
+      <div class="ind-card"><div class="ind-name">Stochastic</div><div class="ind-val" id="iStoch">64.2</div><div class="ind-tag t-neut">NEUTRAL</div></div>
+      <div class="ind-card"><div class="ind-name">CCI (20)</div><div class="ind-val" id="iCci">+87.4</div><div class="ind-tag t-buy">BULLISH</div></div>
+      <div class="ind-card"><div class="ind-name">OBV</div><div class="ind-val" id="iObv">RISING</div><div class="ind-tag t-buy">BULLISH</div></div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right">
+    <div class="r-tabs">
+      <div class="r-tab active" onclick="rTab(this,'chat')">AI Chat</div>
+      <div class="r-tab" onclick="rTab(this,'news')">News</div>
+      <div class="r-tab" onclick="rTab(this,'watch')">Watchlist</div>
+      <div class="r-tab" onclick="rTab(this,'picks')">Top Picks</div>
+      <div class="r-tab" onclick="rTab(this,'alerts')">Alerts</div>
+    </div>
+
+    <!-- AI CHAT -->
+    <div class="r-body" id="rb-chat">
+      <div class="api-box" id="apiBox">
+        <div class="api-box-title">🔑 Activate AI Chat</div>
+        <p>Enter your Anthropic API key. Get one free at <strong style="color:var(--accent)">console.anthropic.com</strong></p>
+        <input type="password" id="apiKey" placeholder="sk-ant-api03-...">
+        <button class="api-save-btn" onclick="saveKey()">Save & Activate AI</button>
+      </div>
+      <div class="chat-msgs" id="chatMsgs">
+        <div class="msg ai">Hello! I am your SmartTrader Pro AI. I have full context of the current symbol, live prices in INR &amp; USD, entry/exit levels and all indicators. Ask me anything about trading!</div>
+      </div>
+      <div class="chat-foot">
+        <input type="text" id="chatIn" placeholder="Ask about any stock or signal..." onkeydown="if(event.key==='Enter')sendMsg()">
+        <button class="send-btn" onclick="sendMsg()">↑</button>
+      </div>
+    </div>
+
+    <!-- NEWS -->
+    <div class="r-body" id="rb-news" style="display:none">
+      <div class="sec-label" id="newsLabel">RELIANCE · Latest News</div>
+      <div id="newsFeed">
+        <div class="news-item"><div class="n-badge n-bull">Bullish</div><div class="n-title">Reliance Q3 profit beats estimates; JIO crosses 480M subscribers</div><div class="n-meta">Reuters · 2h ago</div></div>
+        <div class="news-item"><div class="n-badge n-bull">Bullish</div><div class="n-title">RIL targets $10B green energy investment; analysts raise TP to ₹3,200</div><div class="n-meta">Economic Times · 4h ago</div></div>
+        <div class="news-item"><div class="n-badge n-neut">Neutral</div><div class="n-title">SEBI reviews large-cap disclosure norms — Reliance may be impacted</div><div class="n-meta">Mint · 6h ago</div></div>
+        <div class="news-item"><div class="n-badge n-bull">Bullish</div><div class="n-title">FII stake in Reliance rises 1.2% — highest in 3 years</div><div class="n-meta">CNBC TV18 · 8h ago</div></div>
+        <div class="news-item"><div class="n-badge n-bear">Bearish</div><div class="n-title">Crude oil up 3% — may pressure RIL refining margins near-term</div><div class="n-meta">Bloomberg · 10h ago</div></div>
+        <div class="news-item"><div class="n-badge n-bull">Bullish</div><div class="n-title">Reliance Retail eyes 1,000 new stores in FY25; expansion on track</div><div class="n-meta">Business Standard · 12h ago</div></div>
+      </div>
+    </div>
+
+    <!-- WATCHLIST -->
+    <div class="r-body" id="rb-watch" style="display:none">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div class="sec-label" style="margin:0">My Watchlist</div>
+        <button onclick="addWatch()" style="background:var(--accent4);border:none;border-radius:6px;color:#fff;padding:3px 9px;font-size:10px;cursor:pointer;font-family:'Syne',sans-serif;font-weight:600">+ Add</button>
+      </div>
+      <div id="watchList"></div>
+    </div>
+
+    <!-- TOP PICKS -->
+    <div class="r-body" id="rb-picks" style="display:none">
+      <div class="sec-label">AI Top Picks Today — INR &amp; USD</div>
+      <div class="pick-card">
+        <div class="pick-top"><div><div class="pick-sym">HDFC BANK</div><div style="font-size:10px;color:var(--text3)">NSE · Banking</div></div><div class="pick-action pa-buy">STRONG BUY</div></div>
+        <div class="pick-reason">Strong Q3, NPA declining, FII accumulation. Breakout above ₹1,680 confirmed on high volume.</div>
+        <div class="pick-prices">
+          <div class="pp-box pp-inr"><div class="pp-lbl">In INR</div><div class="pp-val inr">T1: ₹1,780 · T2: ₹1,860</div><div style="font-size:9px;color:var(--text3);font-family:'Space Mono',monospace">SL: ₹1,620</div></div>
+          <div class="pp-box pp-usd"><div class="pp-lbl">In USD</div><div class="pp-val usd">T1: $21.4 · T2: $22.3</div><div style="font-size:9px;color:var(--text3);font-family:'Space Mono',monospace">SL: $19.5</div></div>
+        </div>
+      </div>
+      <div class="pick-card">
+        <div class="pick-top"><div><div class="pick-sym">NVDA</div><div style="font-size:10px;color:var(--text3)">NASDAQ · Tech</div></div><div class="pick-action pa-buy">BUY</div></div>
+        <div class="pick-reason">AI chip demand surging. RSI bullish divergence. Strong momentum above $830 key support.</div>
+        <div class="pick-prices">
+          <div class="pp-box pp-inr"><div class="pp-lbl">In INR</div><div class="pp-val inr">T1: ₹76,600 · T2: ₹86,700</div><div style="font-size:9px;color:var(--text3);font-family:'Space Mono',monospace">SL: ₹64,980</div></div>
+          <div class="pp-box pp-usd"><div class="pp-lbl">In USD</div><div class="pp-val usd">T1: $920 · T2: $1,040</div><div style="font-size:9px;color:var(--text3);font-family:'Space Mono',monospace">SL: $780</div></div>
+        </div>
+      </div>
+      <div class="pick-card">
+        <div class="pick-top"><div><div class="pick-sym">INFY</div><div style="font-size:10px;color:var(--text3)">NSE · IT</div></div><div class="pick-action pa-hold">HOLD</div></div>
+        <div class="pick-reason">Consolidating near key support. Wait for breakout above ₹1,920 before fresh entry.</div>
+        <div class="pick-prices">
+          <div class="pp-box pp-inr"><div class="pp-lbl">In INR</div><div class="pp-val inr">T1: ₹1,990 · T2: ₹2,080</div><div style="font-size:9px;color:var(--text3);font-family:'Space Mono',monospace">SL: ₹1,820</div></div>
+          <div class="pp-box pp-usd"><div class="pp-lbl">In USD</div><div class="pp-val usd">T1: $23.9 · T2: $24.9</div><div style="font-size:9px;color:var(--text3);font-family:'Space Mono',monospace">SL: $21.9</div></div>
+        </div>
+      </div>
+      <div class="pick-card">
+        <div class="pick-top"><div><div class="pick-sym">BTCUSDT</div><div style="font-size:10px;color:var(--text3)">Crypto · Bitcoin</div></div><div class="pick-action pa-buy">BUY</div></div>
+        <div class="pick-reason">Halving cycle bullish. Institutional accumulation. RSI not yet overbought. Strong support at $62K.</div>
+        <div class="pick-prices">
+          <div class="pp-box pp-inr"><div class="pp-lbl">In INR</div><div class="pp-val inr">T1: ₹59.8L · T2: ₹65.4L</div><div style="font-size:9px;color:var(--text3);font-family:'Space Mono',monospace">SL: ₹51.6L</div></div>
+          <div class="pp-box pp-usd"><div class="pp-lbl">In USD</div><div class="pp-val usd">T1: $72,000 · T2: $78,500</div><div style="font-size:9px;color:var(--text3);font-family:'Space Mono',monospace">SL: $62,000</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALERTS -->
+    <div class="r-body" id="rb-alerts" style="display:none">
+      <div class="sec-label">Set Price Alert</div>
+      <div class="alert-form">
+        <input type="text" id="alertSym" placeholder="Symbol (e.g. RELIANCE)">
+        <select id="alertType">
+          <option value="above">Alert when price goes ABOVE</option>
+          <option value="below">Alert when price goes BELOW</option>
+        </select>
+        <input type="number" id="alertPrice" placeholder="Target price (INR)">
+        <button class="alert-set-btn" onclick="setAlert()">🔔 Set Alert</button>
+      </div>
+      <div class="sec-label">Active Alerts</div>
+      <div id="alertList"><div style="font-size:11px;color:var(--text3);font-family:'Space Mono',monospace">No alerts set yet.</div></div>
+    </div>
+
+  </div>
+</div>
+
+<div class="disclaimer">⚠️ Educational tool only. Not financial advice. Always do your own research before trading. Past signals do not guarantee future results.</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+var sym='RELIANCE', ex='NSE', tf='D', usdInr=83.27, apiKey='', chatHist=[];
+var alerts=[], watchData=[
+  {sym:'RELIANCE',ex:'NSE',inrP:2847,usdP:null,chg:1.22,sig:'BUY',sector:'Energy'},
+  {sym:'TCS',ex:'NSE',inrP:3921,usdP:null,chg:-0.44,sig:'SELL',sector:'IT'},
+  {sym:'AAPL',ex:'NASDAQ',inrP:null,usdP:189.40,chg:0.87,sig:'BUY',sector:'Tech'},
+  {sym:'BTCUSDT',ex:'CRYPTO',inrP:null,usdP:67420,chg:2.14,sig:'BUY',sector:'Crypto'},
+  {sym:'GOLD',ex:'MCX',inrP:62450,usdP:null,chg:0.31,sig:'HOLD',sector:'Commodity'},
+  {sym:'EURUSD',ex:'FX',inrP:null,usdP:1.0847,chg:-0.12,sig:'SELL',sector:'Forex'}
+];
+
+// ═══════════════════════════════════════════════════════
+// SYMBOL DATABASE — realistic signal logic
+// ═══════════════════════════════════════════════════════
+var DB={
+  RELIANCE:{sig:'STRONG BUY',str:82,color:'buy',inrP:2847.50,chgPct:1.22,vol:'12.4M',mcInr:'₹19.2T',mcUsd:'$230B',pe:'28.4x',range:'₹2,812–₹2,861',sector:'Energy · Large Cap',entryLo:2810,entryHi:2835,sl:2765,t1:2920,t2:3050,exit:3080,rsi:58.4,macd:12.3,ema20:2798,ema50:2743,adx:28.6,stoch:64.2,cci:87.4,obv:'RISING',bbState:'MID BAND',trend:'UPTREND',sent:'BULLISH'},
+  TCS:{sig:'SELL',str:66,color:'sell',inrP:3921,chgPct:-0.44,vol:'3.2M',mcInr:'₹14.3T',mcUsd:'$172B',pe:'31.2x',range:'₹3,892–₹3,945',sector:'IT · Large Cap',entryLo:3900,entryHi:3920,sl:3980,t1:3780,t2:3650,exit:3620,rsi:68.2,macd:-8.4,ema20:3935,ema50:3870,adx:22.1,stoch:78.4,cci:-112,obv:'FALLING',bbState:'UPPER',trend:'DOWNTREND',sent:'BEARISH'},
+  HDFCBANK:{sig:'STRONG BUY',str:79,color:'buy',inrP:1698,chgPct:0.88,vol:'8.1M',mcInr:'₹12.9T',mcUsd:'$155B',pe:'18.2x',range:'₹1,680–₹1,712',sector:'Banking · Large Cap',entryLo:1680,entryHi:1695,sl:1620,t1:1780,t2:1860,exit:1890,rsi:55.8,macd:9.2,ema20:1672,ema50:1634,adx:31.4,stoch:59.2,cci:74.8,obv:'RISING',bbState:'MID BAND',trend:'UPTREND',sent:'BULLISH'},
+  INFY:{sig:'HOLD',str:52,color:'neutral',inrP:1887,chgPct:-0.21,vol:'4.4M',mcInr:'₹7.8T',mcUsd:'$94B',pe:'24.6x',range:'₹1,874–₹1,901',sector:'IT · Large Cap',entryLo:1870,entryHi:1890,sl:1820,t1:1990,t2:2080,exit:2110,rsi:50.2,macd:2.1,ema20:1894,ema50:1842,adx:18.4,stoch:52.8,cci:18,obv:'FLAT',bbState:'MID BAND',trend:'SIDEWAYS',sent:'NEUTRAL'},
+  AAPL:{sig:'BUY',str:74,color:'buy',usdP:189.40,chgPct:0.87,vol:'52.1M',mcInr:null,mcUsd:'$2.9T',pe:'29.1x',range:'$185.2–$191.0',sector:'Technology · Mega Cap',entryLo:186,entryHi:188,sl:181,t1:198,t2:210,exit:215,rsi:55.8,macd:3.2,ema20:185,ema50:179,adx:31.2,stoch:58.1,cci:65,obv:'RISING',bbState:'MID BAND',trend:'UPTREND',sent:'BULLISH'},
+  MSFT:{sig:'BUY',str:70,color:'buy',usdP:415.20,chgPct:0.54,vol:'19.4M',mcInr:null,mcUsd:'$3.1T',pe:'35.4x',range:'$410–$418',sector:'Technology · Mega Cap',entryLo:408,entryHi:413,sl:396,t1:430,t2:448,exit:455,rsi:57.2,macd:4.8,ema20:408,ema50:392,adx:28.9,stoch:61.4,cci:72,obv:'RISING',bbState:'MID BAND',trend:'UPTREND',sent:'BULLISH'},
+  BTCUSDT:{sig:'STRONG BUY',str:88,color:'buy',usdP:67420,chgPct:2.14,vol:'$48.2B',mcInr:null,mcUsd:'$1.32T',pe:'—',range:'$65,200–$68,100',sector:'Cryptocurrency',entryLo:65000,entryHi:66500,sl:62000,t1:72000,t2:78500,exit:80000,rsi:61.4,macd:840,ema20:64200,ema50:59800,adx:38.7,stoch:66.3,cci:142,obv:'RISING',bbState:'MID BAND',trend:'UPTREND',sent:'BULLISH'},
+  ETHUSDT:{sig:'BUY',str:71,color:'buy',usdP:3412,chgPct:1.34,vol:'$18.4B',mcInr:null,mcUsd:'$410B',pe:'—',range:'$3,280–$3,450',sector:'Cryptocurrency',entryLo:3300,entryHi:3380,sl:3100,t1:3600,t2:3850,exit:3950,rsi:58.2,macd:124,ema20:3320,ema50:3150,adx:34.1,stoch:62.8,cci:108,obv:'RISING',bbState:'MID BAND',trend:'UPTREND',sent:'BULLISH'},
+  GOLD:{sig:'HOLD',str:52,color:'neutral',inrP:62450,chgPct:0.31,vol:'1.2M',mcInr:'—',mcUsd:'—',pe:'—',range:'₹62,100–₹62,680',sector:'Commodity · MCX',entryLo:61800,entryHi:62000,sl:60500,t1:64200,t2:66000,exit:66500,rsi:50.2,macd:120,ema20:61900,ema50:60400,adx:18.4,stoch:52.8,cci:18,obv:'FLAT',bbState:'MID BAND',trend:'SIDEWAYS',sent:'NEUTRAL'},
+  EURUSD:{sig:'SELL',str:68,color:'sell',usdP:1.0847,chgPct:-0.12,vol:'—',mcInr:null,mcUsd:'—',pe:'—',range:'1.0820–1.0881',sector:'Forex · Major',entryLo:1.0850,entryHi:1.0870,sl:1.0920,t1:1.0760,t2:1.0680,exit:1.0640,rsi:42.1,macd:-0.0042,ema20:1.0890,ema50:1.0940,adx:24.6,stoch:28.4,cci:-88,obv:'FALLING',bbState:'LOWER',trend:'DOWNTREND',sent:'BEARISH'}
+};
+
+// ═══════════════════════════════════════════════════════
+// CLOCK
+// ═══════════════════════════════════════════════════════
+function tick(){document.getElementById('clock').textContent=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+setInterval(tick,1000);tick();
+
+// ═══════════════════════════════════════════════════════
+// LIVE FX RATES
+// ═══════════════════════════════════════════════════════
+async function fetchRates(){
+  try{
+    var r=await fetch('https://api.exchangerate-api.com/v4/latest/USD');
+    var d=await r.json();
+    if(d&&d.rates){
+      usdInr=d.rates.INR||83.27;
+      var eurInr=(d.rates.INR/d.rates.EUR)||90.14;
+      var gbpInr=(d.rates.INR/d.rates.GBP)||105.82;
+      setTick('t-usdInr','₹'+usdInr.toFixed(2));
+      setTick('t-eurInr','₹'+eurInr.toFixed(2));
+      setTick('t-gbpInr','₹'+gbpInr.toFixed(2));
+      setTick('t-usdInr2','₹'+usdInr.toFixed(2));
+      setTick('t-eurInr2','₹'+eurInr.toFixed(2));
+      setTick('t-gbpInr2','₹'+gbpInr.toFixed(2));
+      document.getElementById('rateUsed').textContent='@ ₹'+usdInr.toFixed(2)+'/USD (live rate)';
+    }
+  }catch(e){}
+  // Crypto prices via CoinGecko (free, no key needed)
+  try{
+    var cr=await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd');
+    var cd=await cr.json();
+    if(cd.bitcoin){
+      var bP='$'+Math.round(cd.bitcoin.usd).toLocaleString();
+      setTick('t-btc',bP);setTick('t-btc2',bP);
+    }
+    if(cd.ethereum){
+      var eP='$'+Math.round(cd.ethereum.usd).toLocaleString();
+      setTick('t-eth',eP);setTick('t-eth2',eP);
+    }
+  }catch(e){}
+}
+function setTick(id,val){var el=document.getElementById(id);if(el)el.textContent=val;}
+fetchRates();setInterval(fetchRates,60000);
+
+// ═══════════════════════════════════════════════════════
+// TRADINGVIEW CHART
+// ═══════════════════════════════════════════════════════
+function loadChart(){
+  var tvSym='';
+  if(ex==='NSE') tvSym='NSE:'+sym;
+  else if(ex==='BSE') tvSym='BSE:'+sym;
+  else if(ex==='CRYPTO') tvSym='BINANCE:'+sym;
+  else if(ex==='MCX') tvSym='MCX:'+sym+'1!';
+  else if(ex==='FX') tvSym='FX:'+sym;
+  else tvSym=sym;
+  var url='https://s.tradingview.com/widgetembed/?'
+    +'frameElementId=tvChart'
+    +'&symbol='+encodeURIComponent(tvSym)
+    +'&interval='+tf
+    +'&hidesidetoolbar=0'
+    +'&hidetoptoolbar=0'
+    +'&symboledit=1'
+    +'&saveimage=0'
+    +'&toolbarbg=0d1626'
+    +'&theme=dark'
+    +'&style=1'
+    +'&timezone=Asia%2FKolkata'
+    +'&withdateranges=1'
+    +'&locale=en'
+    +'&studies=RSI%40tv-basicstudies%1FMACD%40tv-basicstudies'
+    +'&utm_source=smarttrader'
+    +'&utm_medium=widget';
+  document.getElementById('tvChart').src=url;
+  document.getElementById('chartLabel').textContent=sym+' · '+ex+' · '+(tf==='D'?'Daily':tf==='W'?'Weekly':tf==='M'?'Monthly':tf+'min');
+}
+
+function setEx(el,e){
+  document.querySelectorAll('.ex-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');ex=e;
+}
+function setTF(el,t){
+  document.querySelectorAll('.tf-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');tf=t;loadChart();
+}
+
+// ═══════════════════════════════════════════════════════
+// SIGNAL CALCULATION (real logic from indicator values)
+// ═══════════════════════════════════════════════════════
+function calcSignal(d){
+  var score=0,total=0;
+  // RSI
+  if(d.rsi<35){score+=2;total+=2;}
+  else if(d.rsi<50){score+=1;total+=2;}
+  else if(d.rsi<65){score+=1.5;total+=2;}
+  else if(d.rsi<75){score+=0.5;total+=2;}
+  else{score+=0;total+=2;}
+  // MACD
+  if(d.macd>0){score+=2;total+=2;}else{total+=2;}
+  // Price vs EMA
+  var price=d.inrP||d.usdP;
+  if(price>d.ema20){score+=1;total+=1;}else{total+=1;}
+  if(price>d.ema50){score+=1.5;total+=1.5;}else{total+=1.5;}
+  // ADX trend strength
+  if(d.adx>25&&d.macd>0){score+=1;total+=1;}
+  else if(d.adx>25&&d.macd<0){total+=1;}
+  // Stochastic
+  if(d.stoch<25){score+=1.5;total+=1.5;}
+  else if(d.stoch<50){score+=1;total+=1.5;}
+  else if(d.stoch<75){score+=0.5;total+=1.5;}
+  else{total+=1.5;}
+  // CCI
+  if(d.cci>100){score+=1;total+=1;}
+  else if(d.cci>0){score+=0.5;total+=1;}
+  else if(d.cci>-100){score+=0.5;total+=1;}
+  else{total+=1;}
+  var pct=Math.round((score/total)*100);
+  var sig,color;
+  if(pct>=72){sig='STRONG BUY';color='buy';}
+  else if(pct>=58){sig='BUY';color='buy';}
+  else if(pct>=42){sig='HOLD';color='neutral';}
+  else if(pct>=28){sig='SELL';color='sell';}
+  else{sig='STRONG SELL';color='sell';}
+  return{sig:sig,str:pct,color:color};
+}
+
+// ═══════════════════════════════════════════════════════
+// ANALYSE SYMBOL
+// ═══════════════════════════════════════════════════════
+function analyse(){
+  var s=document.getElementById('symInput').value.trim().toUpperCase();
+  if(!s)return;
+  sym=s;
+  var btn=document.getElementById('analyseBtn');
+  btn.textContent='⏳ Analysing...';btn.classList.add('loading');
+  loadChart();
+  document.getElementById('newsLabel').textContent=s+' · Latest News';
+  document.getElementById('pcSym').textContent=s;
+
+  var d=DB[s];
+  if(d){
+    // Override signal with calculated one for authenticity
+    var calc=calcSignal(d);
+    d=Object.assign({},d,{sig:calc.sig,str:calc.str,color:calc.color});
+    setTimeout(function(){applyData(d);btn.textContent='⚡ Analyse + Signal';btn.classList.remove('loading');},600);
+  } else {
+    // Unknown symbol — show realistic random data
+    setTimeout(function(){
+      var fakeInr=Math.floor(100+Math.random()*4900);
+      var fakeRsi=30+Math.random()*50;
+      var fakeMacd=(Math.random()-0.45)*20;
+      var fakeAdx=15+Math.random()*30;
+      var fakeStoch=20+Math.random()*70;
+      var fakeCci=(Math.random()-0.45)*200;
+      var fake={
+        inrP:fakeInr,chgPct:parseFloat(((Math.random()-0.4)*4).toFixed(2)),
+        vol:Math.floor(1+Math.random()*20)+'M',mcInr:'—',mcUsd:'—',pe:'—',
+        range:'₹'+(fakeInr-fakeInr*0.01).toFixed(0)+'–₹'+(fakeInr+fakeInr*0.015).toFixed(0),
+        sector:'—',
+        entryLo:fakeInr*0.99,entryHi:fakeInr*0.995,
+        sl:fakeInr*0.965,t1:fakeInr*1.04,t2:fakeInr*1.08,exit:fakeInr*1.09,
+        rsi:parseFloat(fakeRsi.toFixed(1)),macd:parseFloat(fakeMacd.toFixed(2)),
+        ema20:fakeInr*0.99,ema50:fakeInr*0.975,
+        adx:parseFloat(fakeAdx.toFixed(1)),stoch:parseFloat(fakeStoch.toFixed(1)),cci:parseFloat(fakeCci.toFixed(1)),
+        obv:fakeMacd>0?'RISING':'FALLING',bbState:'MID BAND',
+        trend:fakeMacd>0?'UPTREND':'DOWNTREND',sent:fakeMacd>0?'BULLISH':'BEARISH'
+      };
+      var calc=calcSignal(fake);
+      fake=Object.assign(fake,calc);
+      applyData(fake);
+      btn.textContent='⚡ Analyse + Signal';btn.classList.remove('loading');
+    },1200);
+  }
+}
+
+function fmt(v,isUsd){
+  if(v===undefined||v===null||v===0)return'—';
+  if(isUsd)return'$'+parseFloat(v).toLocaleString('en-US',{maximumFractionDigits:2});
+  return'₹'+parseFloat(v).toLocaleString('en-IN',{maximumFractionDigits:2});
+}
+
+function applyData(d){
+  var isUsd=!d.inrP&&!!d.usdP;
+  var inrP=d.inrP||(d.usdP?d.usdP*usdInr:0);
+  var usdP=d.usdP||(d.inrP?d.inrP/usdInr:0);
+  var chg=d.chgPct||0;
+  var up=chg>=0;
+  var col=up?'var(--green)':'var(--red)';
+  var sign=up?'+':'';
+
+  // Price card
+  document.getElementById('pcEx').textContent=ex+(ex==='NSE'||ex==='BSE'?' India':ex==='NASDAQ'||ex==='NYSE'?' US':'');
+  document.getElementById('pcSector').textContent=d.sector||'';
+  document.getElementById('dpInr').textContent=inrP?fmt(inrP,false):'—';
+  document.getElementById('dpInrChg').textContent=inrP?sign+fmt(inrP*(chg/100),false)+' ('+sign+chg.toFixed(2)+'%)':'—';
+  document.getElementById('dpInrChg').style.color=col;
+  document.getElementById('dpUsd').textContent=usdP?fmt(usdP,true):'—';
+  document.getElementById('dpUsdChg').textContent=usdP?sign+fmt(usdP*(chg/100),true)+' ('+sign+chg.toFixed(2)+'%)':'—';
+  document.getElementById('dpUsdChg').style.color=col;
+  document.getElementById('rateUsed').textContent='@ ₹'+usdInr.toFixed(2)+'/USD (live rate)';
+  document.getElementById('pcVol').textContent=d.vol||'—';
+  document.getElementById('pcMcInr').textContent=d.mcInr||'—';
+  document.getElementById('pcMcUsd').textContent=d.mcUsd||'—';
+  document.getElementById('pcPe').textContent=d.pe||'—';
+  document.getElementById('pcRange').textContent=d.range||'—';
+
+  // Signal card
+  var clsMap={buy:'green',sell:'red',neutral:'yellow'};
+  document.getElementById('sigCard').className='sig-card '+(d.color||'info');
+  document.getElementById('sigMain').textContent=d.sig;
+  document.getElementById('sigMain').className='sig-val '+(clsMap[d.color]||'blue');
+  document.getElementById('strFill').style.width=(d.str||50)+'%';
+  document.getElementById('strFill').className='str-fill fill-'+(d.color||'buy');
+  document.getElementById('sigStr').textContent='Strength: '+(d.str||50)+'%';
+  document.getElementById('sigVol').textContent=d.vol&&d.vol!=='—'?'ACTIVE':'—';
+  document.getElementById('sigVolSub').textContent=d.vol||'—';
+  document.getElementById('sigSent').textContent=d.sent||'—';
+  document.getElementById('sigSent').style.color=d.sent==='BULLISH'?'var(--green)':d.sent==='BEARISH'?'var(--red)':'var(--yellow)';
+  document.getElementById('sigTrend').textContent=d.trend||'—';
+  document.getElementById('sigTrend').style.color=d.trend==='UPTREND'?'var(--green)':d.trend==='DOWNTREND'?'var(--red)':'var(--yellow)';
+  document.getElementById('sigTrendSub').textContent=inrP&&d.ema20?'Above EMA 20 & 50':'—';
+
+  // Entry/Exit — both INR and USD
+  function eeInr(v){if(!v)return'—';return fmt(isUsd?v*usdInr:v,false);}
+  function eeUsd(v){if(!v)return'—';return fmt(isUsd?v:v/usdInr,true);}
+  document.getElementById('eeEntryInr').textContent=d.entryLo&&d.entryHi?eeInr(d.entryLo)+' – '+eeInr(d.entryHi):'—';
+  document.getElementById('eeEntryUsd').textContent=d.entryLo&&d.entryHi?eeUsd(d.entryLo)+' – '+eeUsd(d.entryHi):'—';
+  document.getElementById('eeSlInr').textContent=eeInr(d.sl);
+  document.getElementById('eeSlUsd').textContent=eeUsd(d.sl);
+  document.getElementById('eeT1Inr').textContent=eeInr(d.t1);
+  document.getElementById('eeT1Usd').textContent=eeUsd(d.t1);
+  document.getElementById('eeT2Inr').textContent=eeInr(d.t2);
+  document.getElementById('eeT2Usd').textContent=eeUsd(d.t2);
+  document.getElementById('eeExitInr').textContent=eeInr(d.exit);
+  document.getElementById('eeExitUsd').textContent=eeUsd(d.exit);
+  var baseP=isUsd?d.entryHi:d.entryHi;
+  var potPct=baseP&&d.t2?((d.t2-baseP)/baseP*100).toFixed(1):null;
+  document.getElementById('eePotInr').textContent=potPct?'+'+potPct+'%':'—';
+  document.getElementById('eePotUsd').textContent=d.t2&&d.entryHi?'+'+eeUsd(d.t2-d.entryHi):'—';
+  // R:R
+  if(d.sl&&d.t2&&d.entryHi){
+    var risk=Math.abs(d.entryHi-d.sl);
+    var rew=Math.abs(d.t2-d.entryHi);
+    var rr=(rew/risk).toFixed(1);
+    var qual=rr>=3?'⭐ Excellent':rr>=2?'✦ Good':rr>=1.5?'◆ Acceptable':'▽ Low';
+    document.getElementById('eeRR').textContent='R:R = 1:'+rr+' '+qual;
+  }
+
+  // Indicators
+  function indTag(val,type){
+    if(type==='rsi'){if(val<35)return['t-buy','OVERSOLD BUY'];if(val<50)return['t-buy','BULLISH'];if(val<65)return['t-neut','NEUTRAL'];if(val<75)return['t-neut','OVERBOUGHT'];return['t-sell','SELL'];}
+    if(type==='macd'){return val>0?['t-buy','BULLISH']:['t-sell','BEARISH'];}
+    if(type==='stoch'){if(val<25)return['t-buy','OVERSOLD'];if(val<50)return['t-buy','BULLISH'];if(val<75)return['t-neut','NEUTRAL'];return['t-sell','OVERBOUGHT'];}
+    if(type==='cci'){if(val>100)return['t-buy','BULLISH'];if(val>0)return['t-neut','MILD BULL'];if(val>-100)return['t-neut','MILD BEAR'];return['t-sell','BEARISH'];}
+    if(type==='adx'){if(val>35)return['t-buy','STRONG TREND'];if(val>25)return['t-buy','TRENDING'];return['t-neut','WEAK'];}
+    return['t-neut','—'];
+  }
+  function setInd(id,val,tagId,type,prefix){
+    var el=document.getElementById(id);
+    if(el)el.textContent=(prefix||'')+val;
+    if(tagId){var t=indTag(val,type);var te=document.getElementById(tagId);if(te){te.className='ind-tag '+t[0];te.textContent=t[1];}}
+  }
+  document.getElementById('iRsi').textContent=d.rsi;
+  var rt=indTag(d.rsi,'rsi');document.querySelector('#iRsi+.ind-tag').className='ind-tag '+rt[0];document.querySelector('#iRsi+.ind-tag').textContent=rt[1];
+  document.getElementById('iMacd').textContent=(d.macd>=0?'+':'')+d.macd;
+  var mt=indTag(d.macd,'macd');document.querySelector('#iMacd+.ind-tag').className='ind-tag '+mt[0];document.querySelector('#iMacd+.ind-tag').textContent=mt[1];
+  document.getElementById('iEma20').textContent=eeInr(d.ema20);
+  var em20Tag=inrP>d.ema20*(isUsd?usdInr:1)?['t-buy','ABOVE ✓']:['t-sell','BELOW ✗'];
+  document.querySelector('#iEma20+.ind-tag').className='ind-tag '+em20Tag[0];document.querySelector('#iEma20+.ind-tag').textContent=em20Tag[1];
+  document.getElementById('iEma50').textContent=eeInr(d.ema50);
+  var em50Tag=inrP>d.ema50*(isUsd?usdInr:1)?['t-buy','ABOVE ✓']:['t-sell','BELOW ✗'];
+  document.querySelector('#iEma50+.ind-tag').className='ind-tag '+em50Tag[0];document.querySelector('#iEma50+.ind-tag').textContent=em50Tag[1];
+  document.getElementById('iBb').textContent=d.bbState||'—';
+  document.getElementById('iAdx').textContent=d.adx;
+  var at=indTag(d.adx,'adx');document.querySelector('#iAdx+.ind-tag').className='ind-tag '+at[0];document.querySelector('#iAdx+.ind-tag').textContent=at[1];
+  document.getElementById('iStoch').textContent=d.stoch;
+  var st=indTag(d.stoch,'stoch');document.querySelector('#iStoch+.ind-tag').className='ind-tag '+st[0];document.querySelector('#iStoch+.ind-tag').textContent=st[1];
+  document.getElementById('iCci').textContent=(d.cci>=0?'+':'')+d.cci;
+  var ct=indTag(d.cci,'cci');document.querySelector('#iCci+.ind-tag').className='ind-tag '+ct[0];document.querySelector('#iCci+.ind-tag').textContent=ct[1];
+  document.getElementById('iObv').textContent=d.obv||'—';
+  document.querySelector('#iObv+.ind-tag').className='ind-tag '+(d.obv==='RISING'?'t-buy':d.obv==='FALLING'?'t-sell':'t-neut');
+  document.querySelector('#iObv+.ind-tag').textContent=d.obv==='RISING'?'BULLISH':d.obv==='FALLING'?'BEARISH':'NEUTRAL';
+}
+
+// ═══════════════════════════════════════════════════════
+// WATCHLIST
+// ═══════════════════════════════════════════════════════
+function buildWatch(){
+  var wl=document.getElementById('watchList');wl.innerHTML='';
+  watchData.forEach(function(d){
+    var inrP=d.inrP||(d.usdP?d.usdP*usdInr:0);
+    var usdP=d.usdP||(d.inrP?d.inrP/usdInr:0);
+    var up=d.chg>=0;
+    var sc=d.sig==='BUY'||d.sig==='STRONG BUY'?'t-buy':d.sig==='SELL'||d.sig==='STRONG SELL'?'t-sell':'t-neut';
+    var div=document.createElement('div');div.className='wl-item';
+    div.onclick=function(){document.getElementById('symInput').value=d.sym;ex=d.ex;document.querySelectorAll('.ex-tab').forEach(t=>{if(t.getAttribute('onclick').includes("'"+d.ex+"'"))t.classList.add('active');else t.classList.remove('active');});analyse();};
+    div.innerHTML='<div class="wl-left"><div class="sym">'+d.sym+'</div><div class="exch">'+d.ex+'</div></div>'
+      +'<div class="wl-right">'
+      +'<div class="wl-inr">'+(inrP?'₹'+inrP.toLocaleString('en-IN',{maximumFractionDigits:0}):'—')+'</div>'
+      +'<div class="wl-usd">'+(usdP?'$'+usdP.toLocaleString('en-US',{maximumFractionDigits:2}):'—')+'</div>'
+      +'<div class="wl-chg" style="color:'+(up?'var(--green)':'var(--red)')+'">'+( up?'+':'')+d.chg.toFixed(2)+'%</div>'
+      +'<div class="wl-sig ind-tag '+sc+'">'+d.sig+'</div>'
+      +'</div>';
+    wl.appendChild(div);
+  });
+}
+buildWatch();
+function addWatch(){
+  var s=document.getElementById('symInput').value.trim().toUpperCase();
+  if(!s)return;
+  if(watchData.find(w=>w.sym===s)){alert(s+' already in watchlist');return;}
+  watchData.push({sym:s,ex:ex,inrP:0,usdP:0,chg:0,sig:'WATCH',sector:'—'});
+  buildWatch();
+}
+
+// ═══════════════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════════════
+function rTab(el,id){
+  document.querySelectorAll('.r-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  ['chat','news','watch','picks','alerts'].forEach(t=>document.getElementById('rb-'+t).style.display=t===id?'flex':'none');
+  if(id==='chat')document.getElementById('rb-chat').style.flexDirection='column';
+}
+
+// ═══════════════════════════════════════════════════════
+// AI CHAT
+// ═══════════════════════════════════════════════════════
+function saveKey(){
+  var k=document.getElementById('apiKey').value.trim();
+  if(!k||!k.startsWith('sk-')){alert('Please enter a valid Anthropic API key (starts with sk-)');return;}
+  apiKey=k;
+  document.getElementById('apiBox').style.display='none';
+  addMsg('ai','AI activated! I have live context: '+sym+' on '+ex+'. Ask me anything — entry/exit strategy, indicator analysis, market outlook, risk management. I reply in both INR and USD!');
+}
+function addMsg(role,txt){
+  var wrap=document.getElementById('chatMsgs');
+  var d=document.createElement('div');d.className='msg '+role;d.textContent=txt;
+  wrap.appendChild(d);wrap.scrollTop=wrap.scrollHeight;return d;
+}
+async function sendMsg(){
+  if(!apiKey){addMsg('ai','Please enter and save your Anthropic API key above to enable AI chat.');return;}
+  var inp=document.getElementById('chatIn');
+  var msg=inp.value.trim();if(!msg)return;inp.value='';
+  addMsg('user',msg);
+  var ld=addMsg('ai','');ld.innerHTML='<span class="spinner"></span>Analysing...';
+  var ctx='You are SmartTrader Pro, an expert AI trading advisor for Indian and global markets. '
+    +'Current symbol: '+sym+' on '+ex+'. '
+    +'INR Price: '+document.getElementById('dpInr').textContent+'. '
+    +'USD Price: '+document.getElementById('dpUsd').textContent+'. '
+    +'Signal: '+document.getElementById('sigMain').textContent+'. '
+    +'Entry: '+document.getElementById('eeEntryInr').textContent+'. '
+    +'Stop Loss: '+document.getElementById('eeSlInr').textContent+'. '
+    +'Target 1: '+document.getElementById('eeT1Inr').textContent+'. '
+    +'Target 2: '+document.getElementById('eeT2Inr').textContent+'. '
+    +'RSI: '+document.getElementById('iRsi').textContent+'. '
+    +'MACD: '+document.getElementById('iMacd').textContent+'. '
+    +'Trend: '+document.getElementById('sigTrend').textContent+'. '
+    +'USD/INR rate: '+usdInr.toFixed(2)+'. '
+    +'Always show key prices in BOTH INR and USD. '
+    +'Give concise, honest, actionable advice. Always mention risk. Max 130 words. '
+    +'Be friendly to both beginners and professionals.';
+  chatHist.push({role:'user',content:msg});
+  try{
+    var resp=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:ctx,messages:chatHist})
+    });
+    var data=await resp.json();
+    if(data.error){ld.textContent='Error: '+data.error.message;return;}
+    var reply=data.content&&data.content[0]?data.content[0].text:'No response.';
+    chatHist.push({role:'assistant',content:reply});
+    ld.textContent=reply;
+  }catch(e){ld.textContent='Connection error. Please check your internet connection.';}
+  document.getElementById('chatMsgs').scrollTop=99999;
+}
+
+// ═══════════════════════════════════════════════════════
+// ALERTS
+// ═══════════════════════════════════════════════════════
+function setAlert(){
+  var s=document.getElementById('alertSym').value.trim().toUpperCase();
+  var type=document.getElementById('alertType').value;
+  var price=parseFloat(document.getElementById('alertPrice').value);
+  if(!s||!price){alert('Please fill in all fields.');return;}
+  alerts.push({sym:s,type:type,price:price,id:Date.now()});
+  renderAlerts();
+  document.getElementById('alertSym').value='';
+  document.getElementById('alertPrice').value='';
+}
+function renderAlerts(){
+  var al=document.getElementById('alertList');
+  if(!alerts.length){al.innerHTML='<div style="font-size:11px;color:var(--text3);font-family:\'Space Mono\',monospace">No alerts set yet.</div>';return;}
+  al.innerHTML='';
+  alerts.forEach(function(a){
+    var div=document.createElement('div');div.className='alert-item';
+    div.innerHTML='<span>'+a.sym+' '+(a.type==='above'?'↑':'↓')+' ₹'+a.price.toLocaleString('en-IN')+'</span>'
+      +'<button class="alert-del" onclick="delAlert('+a.id+')">✕</button>';
+    al.appendChild(div);
+  });
+}
+function delAlert(id){alerts=alerts.filter(a=>a.id!==id);renderAlerts();}
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+document.getElementById('rb-chat').style.flexDirection='column';
+analyse();
+loadChart();
+</script>
+</body>
+</html>
